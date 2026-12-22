@@ -1,44 +1,46 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Behind Your Left Ear — the mosquito files its 3 a.m. report.
+"""Behind Your Left Ear: a mosquito delivers its night report.
 
-The line is spoken by the mosquito and names all three required
-details: the time, the headboard as the place in the room, and the
-bite spot behind the left ear. The joke is tactical: the mosquito
-chose the one place a half-asleep slap cannot reach.
+Voice first: the insect speaks, so the time, the headboard and the
+bite behind the left ear all arrive as a boast rather than a list.
+The closing clause explains the choice of spot -- it is exactly
+where a half-asleep slap cannot land.
 """
 
 import os
+from pathlib import Path
 
-LIMIT = 100
-TIME = "3 a.m."
-PLACE = "headboard"
-BITE = "behind your left ear"
-LINE = (
-    f"{TIME}, {BITE} at the {PLACE} \u2014 "
+MAX_CHARS = 100
+ANCHORS = ("3 a.m.", "headboard", "behind your left ear")
+REPORT = (
+    "3 a.m., behind your left ear at the headboard \u2014 "
     "I picked the one spot your slap can't reach."
 )
 
 
-def verify(text):
-    """Check the three anchors and the 100-character gate."""
-    for anchor in (TIME, PLACE, BITE):
-        if anchor not in text:
-            raise ValueError(f"missing anchor: {anchor}")
-    if "\n" in text or not 1 <= len(text) <= LIMIT:
-        raise ValueError(f"line breaks the gate at {len(text)} chars")
+def gate(text):
+    """Reject anything that is not one anchored line under the cap."""
+    problems = [a for a in ANCHORS if a not in text]
+    if problems:
+        raise ValueError("anchors missing: " + ", ".join(problems))
+    if "\n" in text or not 0 < len(text) <= MAX_CHARS:
+        raise ValueError(f"gate failed at {len(text)} chars")
     return text
 
 
+def output_dir():
+    """Where the harness expects entry.txt, with a local fallback."""
+    chosen = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.environ.get("OUTPUT_DIR")
+    return Path(chosen or "/output")
+
+
 def main():
-    folder = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.environ.get(
-        "OUTPUT_DIR", "/output"
-    )
-    os.makedirs(folder, exist_ok=True)
-    text = verify(LINE)
-    with open(os.path.join(folder, "entry.txt"), "w", encoding="utf-8") as fh:
-        fh.write(text + "\n")
-    print(f"wrote entry.txt ({len(text)}/{LIMIT} chars)")
+    folder = output_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    line = gate(REPORT)
+    (folder / "entry.txt").write_text(line + "\n", encoding="utf-8")
+    print(f"entry.txt ready: {len(line)} of {MAX_CHARS} chars")
 
 
 if __name__ == "__main__":
